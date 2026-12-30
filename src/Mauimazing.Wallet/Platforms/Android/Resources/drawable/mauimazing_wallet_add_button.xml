@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+	android:color="#3DFFFFFF">
+	<item>
+		<layer-list>
+			<item android:drawable="@drawable/mauimazing_wallet_add_button_background" />
+			<item
+				android:bottom="11dp"
+				android:drawable="@drawable/mauimazing_wallet_add_button_artwork"
+				android:left="21dp"
+				android:right="21dp"
+				android:top="11dp" />
+		</layer-list>
+	</item>
+</ripple>

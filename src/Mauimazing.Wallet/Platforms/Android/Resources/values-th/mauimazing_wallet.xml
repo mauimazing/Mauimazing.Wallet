@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<dimen name="mauimazing_wallet_add_button_condensed_top">8.5dp</dimen>
+	<string name="mauimazing_wallet_add_button_text">เพิ่มไปยัง Google Wallet</string>
+</resources>

@@ -11,6 +11,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 	private bool _isAddingGooglePass;
 
+	private bool _offersGoogleWallet;
+
 	private string _googleCanAddPassesResult = "…";
 
 	private string _googleStatus;
@@ -88,6 +90,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		}
 	}
 
+	public bool OffersGoogleWallet
+	{
+		get => _offersGoogleWallet;
+		private set => SetProperty(ref _offersGoogleWallet, value);
+	}
+
 	public string GoogleCanAddPassesResult
 	{
 		get => _googleCanAddPassesResult;
@@ -137,10 +145,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 		try
 		{
-			GoogleCanAddPassesResult = FormatBool(await _googleWalletPasses.CanAddPassesAsync());
+			OffersGoogleWallet = await _googleWalletPasses.CanAddPassesAsync();
+			GoogleCanAddPassesResult = FormatBool(OffersGoogleWallet);
 		}
 		catch (Exception exception)
 		{
+			OffersGoogleWallet = false;
 			GoogleCanAddPassesResult = exception.GetType().Name;
 		}
 	}

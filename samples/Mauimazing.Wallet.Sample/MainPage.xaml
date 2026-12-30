@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:Mauimazing.Wallet.Sample"
+             xmlns:wallet="clr-namespace:Mauimazing.Wallet;assembly=Mauimazing.Wallet"
              x:Class="Mauimazing.Wallet.Sample.MainPage"
              x:DataType="local:MainViewModel"
              Title="Mauimazing.Wallet">
@@ -94,13 +95,13 @@
                 <VerticalStackLayout Spacing="16">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="Add a pass to Google Wallet" Style="{StaticResource CardTitle}" />
-                        <Label Text="Paste a JWT that your server signed. The button calls googleWalletPasses.AddPassAsync(jwt), and Google's sheet shows the pass." Style="{StaticResource Caption}" />
+                        <Label Text="Paste a JWT that your server signed. A tap on the AddToWalletButton runs a command that calls googleWalletPasses.AddPassAsync(jwt), and Google's sheet shows the pass." Style="{StaticResource Caption}" />
                     </VerticalStackLayout>
 
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="googleWalletPasses.CanAddPassesAsync()" Style="{StaticResource Code}" />
-                            <Label Text="Google offers Google Wallet to this user" Style="{StaticResource Caption}" />
+                            <Label Text="Google offers Google Wallet to this user, so the button shows" Style="{StaticResource Caption}" />
                         </VerticalStackLayout>
                         <Label Grid.Column="1" Text="{Binding GoogleCanAddPassesResult}" Style="{StaticResource CodeResult}" />
                     </Grid>
@@ -118,7 +119,8 @@
                                 SemanticProperties.Description="Signed JWT" />
                     </Border>
 
-                    <Button Text="Add the pass" Command="{Binding AddGooglePassCommand}" />
+                    <wallet:AddToWalletButton Command="{Binding AddGooglePassCommand}"
+                                              IsVisible="{Binding OffersGoogleWallet}" />
 
                     <Grid ColumnDefinitions="Auto,*">
                         <ActivityIndicator IsRunning="{Binding IsAddingGooglePass}"
@@ -145,7 +147,7 @@
 
                     <VerticalStackLayout Spacing="2">
                         <Label Text="builder.UseMauimazingWallet();" Style="{StaticResource Code}" />
-                        <Label Text="Registers IAppleWalletPasses and IGoogleWalletPasses in MauiProgram.cs" Style="{StaticResource Caption}" />
+                        <Label Text="Registers IAppleWalletPasses, IGoogleWalletPasses and the handler of AddToWalletButton in MauiProgram.cs" Style="{StaticResource Caption}" />
                     </VerticalStackLayout>
 
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">

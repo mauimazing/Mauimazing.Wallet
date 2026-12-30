@@ -20,8 +20,8 @@
 		<!-- Managed by release-please. Do not edit by hand. -->
 		<VersionPrefix>0.0.0</VersionPrefix> <!-- x-release-please-version -->
 		<Title>Mauimazing.Wallet</Title>
-		<Description>Google Wallet passes for .NET MAUI: add the passes of a signed JWT to Google Wallet on Android, and ask whether Google offers Google Wallet to the user. IGoogleWalletPasses API with dependency injection support.</Description>
-		<PackageTags>maui;dotnet-maui;wallet;google-wallet;pass;passes;google-play-services;ios;android;windows;maccatalyst;mauimazing</PackageTags>
+		<Description>Google Wallet passes for .NET MAUI: add the passes of a signed JWT to Google Wallet on Android, ask whether Google offers Google Wallet to the user, and show Google's Add to Google Wallet button as a view. IGoogleWalletPasses API with dependency injection support.</Description>
+		<PackageTags>maui;dotnet-maui;wallet;google-wallet;add-to-wallet;pass;passes;google-play-services;ios;android;windows;maccatalyst;mauimazing</PackageTags>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -31,6 +31,11 @@
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
 		<!-- Microsoft's binding for the Google Wallet API of Google Play services, which shows the sheet for a pass. -->
 		<PackageReference Include="Xamarin.GooglePlayServices.Pay" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Google's button artwork in Platforms/Android/Resources is under the Apache License 2.0, which has to travel with it. -->
+		<None Include="../../THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
 	</ItemGroup>
 
 	<ItemGroup>

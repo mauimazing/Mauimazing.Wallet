@@ -5,15 +5,16 @@ A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that adds a pas
 ## What it shows
 
 - **Support for passes:** whether the device can add passes to Apple Wallet and to Google Wallet (`IAppleWalletPasses.IsSupported` and `IGoogleWalletPasses.IsSupported`). The value for Google Wallet is `true` on an Android device with Google Play services. The value for Apple Wallet is `false` on every platform.
-- **Add a pass to Google Wallet:** a field for a signed JWT, and a button that shows Google's sheet for its passes (`IGoogleWalletPasses.AddPassAsync`). The page also shows whether Google offers Google Wallet to this user (`CanAddPassesAsync`), and how the last call ended: completed, canceled or with the error that Google reported.
+- **Add a pass to Google Wallet:** a field for a signed JWT, and Google's own button (`AddToWalletButton`), which shows Google's sheet for its passes (`IGoogleWalletPasses.AddPassAsync`). The button is visible where Google offers Google Wallet to this user, and it ignores taps while the field is empty. The page also shows the result of that check (`CanAddPassesAsync`), and how the last call ended: completed, canceled or with the error that Google reported.
 - **API:** the calls the app makes and what they return on this device: the injected `IAppleWalletPasses` and `IGoogleWalletPasses`, the static `AppleWalletPasses.Default` and `GoogleWalletPasses.Default`, and a check that both routes return the same instance.
 - **Device:** platform, OS version, model, idiom and whether it runs on a physical device or an emulator/simulator.
 
-The interesting code is in two files:
+The interesting code is in three files:
 
 | File | What it does |
 | ---- | ------------ |
 | [`MauiProgram.cs`](Mauimazing.Wallet.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingWallet()` |
+| [`MainPage.xaml`](Mauimazing.Wallet.Sample/MainPage.xaml) | Places the `AddToWalletButton` and binds its command and its visibility |
 | [`MainViewModel.cs`](Mauimazing.Wallet.Sample/MainViewModel.cs) | Gets `IAppleWalletPasses` and `IGoogleWalletPasses` injected, asks whether Google Wallet is offered, adds the passes of a JWT and handles the result |
 
 ## Requirements
