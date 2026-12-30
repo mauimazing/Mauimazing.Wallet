@@ -11,6 +11,15 @@
 		<PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.14" />
 	</ItemGroup>
 
+	<!--
+		The newest version that restores next to .NET MAUI 10, which pins AndroidX Fragment 1.8.8 and Lifecycle 2.9.2.
+		Every later version needs newer AndroidX packages and fails with NU1107 or NU1608. Repeat the restore test
+		before raising it.
+	-->
+	<ItemGroup Label="Android">
+		<PackageVersion Include="Xamarin.GooglePlayServices.Pay" Version="116.5.0.7" />
+	</ItemGroup>
+
 	<ItemGroup Label="Testing">
 		<PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.2" />
 	</ItemGroup>
