@@ -4,16 +4,18 @@
 [![CI](https://github.com/mauimazing/Mauimazing.Wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/mauimazing/Mauimazing.Wallet/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/mauimazing/Mauimazing.Wallet/blob/main/LICENSE)
 
-Google Wallet passes for .NET MAUI. `IGoogleWalletPasses` shows Google's sheet for a pass that your server signed, such as a ticket or a loyalty card, and tells you when the pass is in Google Wallet. The `AddToWalletButton` view draws Google's own Add to Google Wallet button on your page.
+Apple Wallet and Google Wallet passes for .NET MAUI. `IAppleWalletPasses` and `IGoogleWalletPasses` show the provider's own sheet for a pass that your server signed, such as a ticket or a loyalty card, and tell you when the pass has been added. The `AddToWalletButton` view draws Google's own Add to Google Wallet button on your page.
 Learn more at [mauimazing.com/docs/plugins/wallet](https://mauimazing.com/docs/plugins/wallet).
 
 [![Plugins for .NET MAUI. One API for Android, iOS, Mac Catalyst and Windows. Get started.](https://raw.githubusercontent.com/mauimazing/Mauimazing.Wallet/main/assets/readme-banner-lagoon.svg)](https://mauimazing.com/)
 
 ## Features
 
+- **Apple Wallet on iOS.** `AddPassAsync` shows Apple's sheet for a `.pkpass` file, and completes when Apple Wallet holds the pass. `AddPassesAsync` shows several passes in one sheet.
+- **Check for a pass.** `ContainsPassAsync` tells you whether a pass is already in Apple Wallet. No call to Apple Wallet needs an entitlement.
 - **Google Wallet on Android.** `AddPassAsync` shows Google's sheet for a signed JWT, and completes when Google Wallet has saved its passes.
 - **A closed sheet is a cancellation.** A user who closes the sheet gives an `OperationCanceledException`, like every other canceled operation in your app.
-- **A rejected JWT is an error.** When Google can't save the passes, the call throws a `GoogleWalletPassException` with the result code that Google reported.
+- **A rejected pass is an error.** A file that isn't a signed pass gives an `AppleWalletPassException` with the cause. When Google can't save the passes of a JWT, the call throws a `GoogleWalletPassException` with the result code that Google reported.
 - **Google's own button.** The `AddToWalletButton` view draws Google's Add to Google Wallet button on Android, in the language of the user.
 - **Availability check.** `CanAddPassesAsync` tells you whether Google offers Google Wallet to this user, which depends on the country.
 - **No code in your activity.** The package brings its own activity and manifest entry, so the Android project of your app needs no changes.
@@ -31,15 +33,16 @@ Learn more at [mauimazing.com/docs/plugins/wallet](https://mauimazing.com/docs/p
 | ------ | --------- | ---------------------- | ------------ | ------------ | -------------------- |
 | 0.x    | 10        | 5.0 (API 21) and later | 15 and later | 15 and later | 10.0.17763 and later |
 
-Google Wallet works on Android with Google Play services. On iOS, Mac Catalyst and Windows the package builds, `AddToWalletButton` is an empty view, and `IGoogleWalletPasses.IsSupported` is `false`. `IAppleWalletPasses.IsSupported` is `false` on all four platforms.
+Google Wallet works on Android with Google Play services, and Apple Wallet on an iPhone or iPad that can add passes. On Mac Catalyst and Windows the package builds, and `IsSupported` of both services is `false`. `AddToWalletButton` draws Google's button on Android and is an empty view on iOS, Mac Catalyst and Windows.
 
 ## Demo
 
-The [`samples`](https://github.com/mauimazing/Mauimazing.Wallet/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that shows the Add to Google Wallet button, adds the passes of a JWT you paste, and shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.Wallet/blob/main/samples/README.md) explains how to run it on each platform.
+The [`samples`](https://github.com/mauimazing/Mauimazing.Wallet/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that adds the `.pkpass` files you pick to Apple Wallet and the passes of a JWT you paste to Google Wallet, and shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.Wallet/blob/main/samples/README.md) explains how to run it on each platform.
 
 ## Guides
 
 - [Installation](https://mauimazing.com/docs/plugins/wallet/installation), the package and the registration
+- [Add a pass to Apple Wallet](https://mauimazing.com/docs/plugins/wallet/add-to-apple-wallet), the `.pkpass` file from your server, several passes in one sheet and the result
 - [Add a pass to Google Wallet](https://mauimazing.com/docs/plugins/wallet/add-to-google-wallet), the JWT from your server, the check for Google Wallet and the result
 - [Show the Add to Wallet button](https://mauimazing.com/docs/plugins/wallet/show-the-add-to-wallet-button), the `AddToWalletButton` view, its language and its size
 
@@ -59,9 +62,37 @@ builder
     .UseMauimazingWallet();
 ```
 
-The Android manifest and the main activity of your app need no changes. A page with an `AddToWalletButton` needs the registration, because .NET MAUI creates the view through it.
+The Android manifest, the main activity and the iOS entitlements of your app need no changes. A page with an `AddToWalletButton` needs the registration, because .NET MAUI creates the view through it.
 
 ## Usage
+
+### Add a pass to Apple Wallet
+
+Your server creates the pass and signs it as a `.pkpass` file. Inject `IAppleWalletPasses` and hand the file over as a stream:
+
+```csharp
+public class TicketViewModel(IAppleWalletPasses appleWalletPasses, IMyServer server)
+{
+    public async Task<bool> AddToAppleWalletAsync(string ticketId)
+    {
+        await using Stream pass = await server.GetAppleWalletPassAsync(ticketId);
+
+        try
+        {
+            await appleWalletPasses.AddPassAsync(pass);
+
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            // The user closed the sheet without adding the pass.
+            return false;
+        }
+    }
+}
+```
+
+`IMyServer` stands for your own server client. `AddPassesAsync` takes several streams and shows their passes in one sheet, and `ContainsPassAsync` tells you whether Apple Wallet already holds a pass.
 
 ### Add a pass to Google Wallet
 
@@ -89,7 +120,7 @@ public class TicketViewModel(IGoogleWalletPasses googleWalletPasses, IMyServer s
 }
 ```
 
-`IMyServer` stands for your own server client. A JWT can hold several passes, and the plugin hands it to Google unchanged.
+A JWT can hold several passes, and the plugin hands it to Google unchanged.
 
 ### Check whether Google Wallet is offered
 
@@ -114,15 +145,16 @@ Place an `AddToWalletButton` on a XAML page. It draws Google's Add to Google Wal
 
 ### Use it without dependency injection
 
-`GoogleWalletPasses.Default` and `AppleWalletPasses.Default` are the same instances that dependency injection resolves:
+`AppleWalletPasses.Default` and `GoogleWalletPasses.Default` are the same instances that dependency injection resolves:
 
 ```csharp
-bool isSupported = GoogleWalletPasses.Default.IsSupported;
+bool offerAppleWallet = AppleWalletPasses.Default.IsSupported;
+bool offerGoogleWallet = GoogleWalletPasses.Default.IsSupported;
 ```
 
 ## Documentation
 
-See [mauimazing.com/docs/plugins/wallet](https://mauimazing.com/docs/plugins/wallet) for every member and type, the errors, the button, and what your server has to produce for Google Wallet.
+See [mauimazing.com/docs/plugins/wallet](https://mauimazing.com/docs/plugins/wallet) for every member and type, the errors, the button, and what your server has to produce for Apple Wallet and Google Wallet.
 
 ## Development
 

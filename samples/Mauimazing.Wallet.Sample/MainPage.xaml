@@ -52,7 +52,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="16" MaximumWidthRequest="720">
 
-            <Label Text="This app adds a pass to Google Wallet and shows what Mauimazing.Wallet detects on your device." />
+            <Label Text="This app adds passes to Apple Wallet and Google Wallet and shows what Mauimazing.Wallet detects on your device." />
 
             <VerticalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding Providers}">
                 <BindableLayout.ItemTemplate>
@@ -90,6 +90,47 @@
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="16">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Add passes to Apple Wallet" Style="{StaticResource CardTitle}" />
+                        <Label Text="Pick .pkpass files that your server signed. The app calls appleWalletPasses.AddPassAsync(stream) for one file and AddPassesAsync(streams) for several, and Apple's sheet shows the passes." Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Button Text="Pick .pkpass files" Command="{Binding PickApplePassesCommand}" />
+                        <Label Text="{Binding ApplePassNames}" Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="appleWalletPasses.ContainsPassAsync(stream)" Style="{StaticResource Code}" />
+                            <Label Text="Apple Wallet already holds the pass" Style="{StaticResource Caption}" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="1" Text="{Binding AppleContainsResult}" Style="{StaticResource CodeResult}" />
+                    </Grid>
+
+                    <Button Text="Add to Apple Wallet" Command="{Binding AddApplePassesCommand}" />
+
+                    <Grid ColumnDefinitions="Auto,*">
+                        <ActivityIndicator IsRunning="{Binding IsAddingApplePasses}"
+                                           IsVisible="{Binding IsAddingApplePasses}"
+                                           WidthRequest="20"
+                                           HeightRequest="20"
+                                           Margin="0,0,12,0" />
+                        <Label Grid.Column="1" Text="{Binding AppleStatus}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="AddPassAsync or AddPassesAsync" Style="{StaticResource Code}" />
+                            <Label Text="How the last call ended" Style="{StaticResource Caption}" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="1" Text="{Binding AppleResult}" Style="{StaticResource CodeResult}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
 
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="16">

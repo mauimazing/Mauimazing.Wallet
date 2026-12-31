@@ -5,7 +5,30 @@ namespace Mauimazing.Wallet.Sample;
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
+	private static readonly PickOptions _passPickOptions = new()
+	{
+		PickerTitle = "Pick .pkpass files",
+		FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
+		{
+			[DevicePlatform.iOS] = ["com.apple.pkpass-data", "com.apple.pkpass"],
+		}),
+	};
+
+	private readonly IAppleWalletPasses _appleWalletPasses;
+
 	private readonly IGoogleWalletPasses _googleWalletPasses;
+
+	private FileResult[] _applePasses = [];
+
+	private bool _isAddingApplePasses;
+
+	private string _applePassNames = "No file picked";
+
+	private string _appleContainsResult = string.Empty;
+
+	private string _appleStatus;
+
+	private string _appleResult = string.Empty;
 
 	private string _jwt = string.Empty;
 
@@ -24,23 +47,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		ArgumentNullException.ThrowIfNull(appleWalletPasses);
 		ArgumentNullException.ThrowIfNull(googleWalletPasses);
 
+		_appleWalletPasses = appleWalletPasses;
 		_googleWalletPasses = googleWalletPasses;
 
 		var device = DeviceInfo.Current;
 
+		IsAppleSupported = appleWalletPasses.IsSupported;
 		IsGoogleSupported = googleWalletPasses.IsSupported;
 
 		Providers =
 		[
-			new ProviderStatus("Apple Wallet", appleWalletPasses.IsSupported, "The plugin doesn't add passes to Apple Wallet on this platform."),
+			new ProviderStatus("Apple Wallet", IsAppleSupported, GetAppleStatusDetail(IsAppleSupported, device.Platform)),
 			new ProviderStatus("Google Wallet", IsGoogleSupported, GetGoogleStatusDetail(IsGoogleSupported, device.Platform)),
 		];
+
+		_appleStatus = IsAppleSupported
+			? "Pick a .pkpass file, or several to add them in one sheet."
+			: "This device can't add passes to Apple Wallet.";
 
 		_googleStatus = IsGoogleSupported
 			? "Paste a JWT and tap the button to show the sheet of Google Wallet."
 			: "This device can't add passes to Google Wallet.";
 
-		AppleInjectedResult = FormatBool(appleWalletPasses.IsSupported);
+		AppleInjectedResult = FormatBool(IsAppleSupported);
 		AppleStaticResult = FormatBool(AppleWalletPasses.Default.IsSupported);
 		AppleSameInstanceResult = FormatBool(ReferenceEquals(appleWalletPasses, AppleWalletPasses.Default));
 
@@ -53,6 +82,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		Idiom = device.Idiom.ToString();
 		DeviceKind = device.DeviceType == DeviceType.Virtual ? "Emulator or simulator" : "Physical device";
 
+		PickApplePassesCommand = new Command(
+			async () => await PickApplePassesAsync(),
+			() => IsAppleSupported && !IsAddingApplePasses);
+
+		AddApplePassesCommand = new Command(
+			async () => await AddApplePassesAsync(),
+			() => IsAppleSupported && !IsAddingApplePasses && _applePasses.Length > 0);
+
 		AddGooglePassCommand = new Command(
 			async () => await AddGooglePassAsync(),
 			() => IsGoogleSupported && !IsAddingGooglePass && !string.IsNullOrWhiteSpace(Jwt));
@@ -60,11 +97,54 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 	public event PropertyChangedEventHandler? PropertyChanged;
 
+	public Command PickApplePassesCommand { get; }
+
+	public Command AddApplePassesCommand { get; }
+
 	public Command AddGooglePassCommand { get; }
 
 	public IReadOnlyList<ProviderStatus> Providers { get; }
 
+	public bool IsAppleSupported { get; }
+
 	public bool IsGoogleSupported { get; }
+
+	public bool IsAddingApplePasses
+	{
+		get => _isAddingApplePasses;
+		private set
+		{
+			if (SetProperty(ref _isAddingApplePasses, value))
+			{
+				PickApplePassesCommand.ChangeCanExecute();
+				AddApplePassesCommand.ChangeCanExecute();
+			}
+		}
+	}
+
+	public string ApplePassNames
+	{
+		get => _applePassNames;
+		private set => SetProperty(ref _applePassNames, value);
+	}
+
+	public string AppleContainsResult
+	{
+		get => _appleContainsResult;
+		private set => SetProperty(ref _appleContainsResult, value);
+	}
+
+	public string AppleStatus
+	{
+		get => _appleStatus;
+		private set => SetProperty(ref _appleStatus, value);
+	}
+
+	public string AppleResult
+	{
+		get => _appleResult;
+		private set => SetProperty(ref _appleResult, value);
+	}
 
 	public string Jwt
 	{
@@ -155,6 +235,122 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		}
 	}
 
+	private async Task PickApplePassesAsync()
+	{
+		try
+		{
+			FileResult[] files = [.. (await FilePicker.Default.PickMultipleAsync(_passPickOptions) ?? []).OfType<FileResult>()];
+
+			if (files.Length == 0)
+			{
+				return;
+			}
+
+			_applePasses = files;
+			AddApplePassesCommand.ChangeCanExecute();
+
+			ApplePassNames = string.Join(", ", files.Select(static file => file.FileName));
+			AppleResult = string.Empty;
+			AppleStatus = "Tap the button to show the sheet of Apple Wallet.";
+
+			await CheckApplePassesAsync();
+		}
+		catch (Exception exception)
+		{
+			AppleStatus = $"The files couldn't be picked: {exception.Message}";
+		}
+	}
+
+	private async Task CheckApplePassesAsync()
+	{
+		try
+		{
+			var held = 0;
+
+			foreach (var file in _applePasses)
+			{
+				await using var pass = await file.OpenReadAsync();
+
+				if (await _appleWalletPasses.ContainsPassAsync(pass))
+				{
+					held++;
+				}
+			}
+
+			AppleContainsResult = _applePasses.Length == 1 ? FormatBool(held == 1) : $"true for {held} of {_applePasses.Length}";
+		}
+		catch (AppleWalletPassException exception)
+		{
+			AppleContainsResult = $"{nameof(AppleWalletPassError)}.{exception.Error}";
+			AppleStatus = exception.Message;
+		}
+		catch (Exception exception)
+		{
+			AppleContainsResult = exception.GetType().Name;
+			AppleStatus = exception.Message;
+		}
+	}
+
+	private async Task AddApplePassesAsync()
+	{
+		IsAddingApplePasses = true;
+		AppleResult = string.Empty;
+		AppleStatus = "Waiting for the sheet of Apple Wallet…";
+
+		List<Stream> passes = [];
+
+		try
+		{
+			foreach (var file in _applePasses)
+			{
+				passes.Add(await file.OpenReadAsync());
+			}
+
+			if (passes.Count == 1)
+			{
+				await _appleWalletPasses.AddPassAsync(passes[0]);
+			}
+			else
+			{
+				await _appleWalletPasses.AddPassesAsync(passes);
+			}
+
+			AppleResult = "completed";
+			AppleStatus = passes.Count == 1 ? "The pass is in Apple Wallet." : "All the passes are in Apple Wallet.";
+		}
+		catch (OperationCanceledException)
+		{
+			AppleResult = nameof(OperationCanceledException);
+			AppleStatus = passes.Count == 1
+				? "The sheet was closed before the pass was added."
+				: "The sheet was closed, and Apple Wallet doesn't hold all the passes.";
+		}
+		catch (AppleWalletPassException exception)
+		{
+			AppleResult = nameof(AppleWalletPassException);
+			AppleStatus = $"Apple Wallet failed with {nameof(AppleWalletPassError)}.{exception.Error}: {exception.Message}";
+		}
+		catch (Exception exception)
+		{
+			AppleResult = exception.GetType().Name;
+			AppleStatus = $"The pass wasn't added: {exception.Message}";
+		}
+		finally
+		{
+			foreach (var pass in passes)
+			{
+				await pass.DisposeAsync();
+			}
+
+			IsAddingApplePasses = false;
+		}
+
+		if (AppleResult != nameof(AppleWalletPassException))
+		{
+			await CheckApplePassesAsync();
+		}
+	}
+
 	private async Task AddGooglePassAsync()
 	{
 		IsAddingGooglePass = true;
@@ -203,6 +399,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
 	}
 
 	private static string FormatBool(bool value) => value ? "true" : "false";
+
+	private static string GetAppleStatusDetail(bool isSupported, DevicePlatform platform)
+	{
+		if (platform != DevicePlatform.iOS)
+		{
+			return "The plugin doesn't add passes to Apple Wallet on this platform.";
+		}
+
+		return isSupported
+			? "This device can add passes to Apple Wallet."
+			: "This device can't add passes to Apple Wallet.";
+	}
 
 	private static string GetGoogleStatusDetail(bool isSupported, DevicePlatform platform)
 	{
