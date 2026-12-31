@@ -4,7 +4,7 @@
 [![CI](https://github.com/mauimazing/Mauimazing.Wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/mauimazing/Mauimazing.Wallet/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/mauimazing/Mauimazing.Wallet/blob/main/LICENSE)
 
-Apple Wallet and Google Wallet passes for .NET MAUI. `IAppleWalletPasses` and `IGoogleWalletPasses` show the provider's own sheet for a pass that your server signed, such as a ticket or a loyalty card, and tell you when the pass has been added. The `AddToWalletButton` view draws Google's own Add to Google Wallet button on your page.
+Apple Wallet and Google Wallet passes for .NET MAUI. `IAppleWalletPasses` and `IGoogleWalletPasses` show the provider's own sheet for a pass that your server signed, such as a ticket or a loyalty card, and tell you when the pass has been added. The `AddToWalletButton` view draws the provider's own Add to Wallet button on your page.
 Learn more at [mauimazing.com/docs/plugins/wallet](https://mauimazing.com/docs/plugins/wallet).
 
 [![Plugins for .NET MAUI. One API for Android, iOS, Mac Catalyst and Windows. Get started.](https://raw.githubusercontent.com/mauimazing/Mauimazing.Wallet/main/assets/readme-banner-lagoon.svg)](https://mauimazing.com/)
@@ -16,7 +16,7 @@ Learn more at [mauimazing.com/docs/plugins/wallet](https://mauimazing.com/docs/p
 - **Google Wallet on Android.** `AddPassAsync` shows Google's sheet for a signed JWT, and completes when Google Wallet has saved its passes.
 - **A closed sheet is a cancellation.** A user who closes the sheet gives an `OperationCanceledException`, like every other canceled operation in your app.
 - **A rejected pass is an error.** A file that isn't a signed pass gives an `AppleWalletPassException` with the cause. When Google can't save the passes of a JWT, the call throws a `GoogleWalletPassException` with the result code that Google reported.
-- **Google's own button.** The `AddToWalletButton` view draws Google's Add to Google Wallet button on Android, in the language of the user.
+- **The provider's own button.** The `AddToWalletButton` view draws Google's Add to Google Wallet button on Android and Apple's Add to Apple Wallet button on iOS.
 - **Availability check.** `CanAddPassesAsync` tells you whether Google offers Google Wallet to this user, which depends on the country.
 - **No code in your activity.** The package brings its own activity and manifest entry, so the Android project of your app needs no changes.
 - **Support detection.** `IsSupported` tells you whether the device can add passes.
@@ -33,7 +33,7 @@ Learn more at [mauimazing.com/docs/plugins/wallet](https://mauimazing.com/docs/p
 | ------ | --------- | ---------------------- | ------------ | ------------ | -------------------- |
 | 0.x    | 10        | 5.0 (API 21) and later | 15 and later | 15 and later | 10.0.17763 and later |
 
-Google Wallet works on Android with Google Play services, and Apple Wallet on an iPhone or iPad that can add passes. On Mac Catalyst and Windows the package builds, and `IsSupported` of both services is `false`. `AddToWalletButton` draws Google's button on Android and is an empty view on iOS, Mac Catalyst and Windows.
+Google Wallet works on Android with Google Play services, and Apple Wallet on an iPhone or iPad that can add passes. On Mac Catalyst and Windows the package builds, and `IsSupported` of both services is `false`. `AddToWalletButton` draws Google's button on Android and Apple's button on iOS, and is an empty view on Mac Catalyst and Windows.
 
 ## Demo
 
@@ -132,16 +132,17 @@ bool offerGoogleWallet = googleWalletPasses.IsSupported && await googleWalletPas
 
 ### Show the Add to Wallet button
 
-Place an `AddToWalletButton` on a XAML page. It draws Google's Add to Google Wallet button on Android, and runs your command on a tap. It doesn't add the pass and doesn't hide itself, so bind `IsVisible` to the check above:
+Place an `AddToWalletButton` on a XAML page. It draws Google's button on Android and Apple's button on iOS, and runs your command on a tap. It doesn't add the pass and doesn't hide itself, so bind `IsVisible` to your own check:
 
 ```xml
 <wallet:AddToWalletButton xmlns:wallet="clr-namespace:Mauimazing.Wallet;assembly=Mauimazing.Wallet"
-                          Command="{Binding AddToGoogleWalletCommand}"
-                          IsVisible="{Binding OffersGoogleWallet}"
+                          Command="{Binding AddToWalletCommand}"
+                          IsVisible="{Binding CanAddToWallet}"
+                          HorizontalOptions="Center"
                           Margin="8" />
 ```
 
-`AddToGoogleWalletCommand` and `OffersGoogleWallet` stand for members of your view model: a command that calls `AddPassAsync`, and the result of the check. The margin is the clear space that Google asks for.
+`AddToWalletCommand` and `CanAddToWallet` stand for members of your view model: a command that calls `AddPassAsync` of the supported service, and whether that service can add the pass. The margin is the clear space that the providers ask for. On iOS the button uses the languages that your app declares, as [Show the Add to Wallet button](https://mauimazing.com/docs/plugins/wallet/show-the-add-to-wallet-button#language) explains.
 
 ### Use it without dependency injection
 

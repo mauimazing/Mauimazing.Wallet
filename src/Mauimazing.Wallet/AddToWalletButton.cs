@@ -7,19 +7,25 @@ namespace Mauimazing.Wallet;
 /// </summary>
 /// <remarks>
 /// <para>
-/// On Android the view shows Google's Add to Google Wallet button. On iOS, Mac Catalyst and Windows the view is empty,
-/// so a page with the button loads on every platform.
+/// On Android the view shows Google's Add to Google Wallet button, and on iOS Apple's Add to Apple Wallet button. On
+/// Mac Catalyst and Windows the view is empty, so a page with the button loads on every platform.
 /// </para>
 /// <para>
-/// Android chooses the language of the button, and the button is in English where the package has no artwork for the
-/// language of the user. The button keeps the proportions of Google's artwork and is never lower than 48 units, the
-/// minimum height that Google sets. <see cref="VisualElement.HeightRequest"/> makes it larger. Where the button would
-/// be too low in the width it gets, the view shows Google's condensed button, which has the text on two lines.
+/// The system chooses the language of the button. On Android the button is in English where the package has no artwork
+/// for the language of the user. On iOS the button uses the languages that the app declares in its
+/// <c>Info.plist</c> file.
+/// </para>
+/// <para>
+/// The view asks for the size of the provider's button, and shows the button with the text on two lines where one line
+/// doesn't fit. Google's button keeps its proportions, grows with <see cref="VisualElement.HeightRequest"/> and is
+/// never lower than 48 units, the minimum height that Google sets. Apple's button fills the view.
 /// </para>
 /// <para>
 /// The view doesn't add a pass and doesn't hide itself. Handle <see cref="Clicked"/> or set <see cref="Command"/>, and
-/// call <see cref="IGoogleWalletPasses.AddPassAsync(string, CancellationToken)"/> there. Bind
-/// <see cref="VisualElement.IsVisible"/> to a value from <see cref="IGoogleWalletPasses.IsSupported"/> and
+/// call <see cref="IGoogleWalletPasses.AddPassAsync(string, CancellationToken)"/> or
+/// <see cref="IAppleWalletPasses.AddPassAsync(Stream, CancellationToken)"/> there. Bind
+/// <see cref="VisualElement.IsVisible"/> to a value from <see cref="IAppleWalletPasses.IsSupported"/>,
+/// <see cref="IGoogleWalletPasses.IsSupported"/> and
 /// <see cref="IGoogleWalletPasses.CanAddPassesAsync(CancellationToken)"/>, so the button shows only where it works.
 /// </para>
 /// <para>

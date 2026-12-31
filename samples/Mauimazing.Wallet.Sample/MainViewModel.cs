@@ -22,6 +22,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 	private bool _isAddingApplePasses;
 
+	private bool _isInAppleWallet;
+
 	private string _applePassNames = "No file picked";
 
 	private string _appleContainsResult = string.Empty;
@@ -121,6 +123,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			}
 		}
 	}
+
+	public bool IsInAppleWallet
+	{
+		get => _isInAppleWallet;
+		private set
+		{
+			if (SetProperty(ref _isInAppleWallet, value))
+			{
+				PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OffersAppleWallet)));
+			}
+		}
+	}
+
+	public bool OffersAppleWallet => IsAppleSupported && !IsInAppleWallet;
 
 	public string ApplePassNames
 	{
@@ -247,6 +263,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			}
 
 			_applePasses = files;
+			IsInAppleWallet = false;
 			AddApplePassesCommand.ChangeCanExecute();
 
 			ApplePassNames = string.Join(", ", files.Select(static file => file.FileName));
@@ -254,6 +271,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			AppleStatus = "Tap the button to show the sheet of Apple Wallet.";
 
 			await CheckApplePassesAsync();
+
+			if (IsInAppleWallet)
+			{
+				AppleStatus = "There is nothing to add. Pick other files to see the button again.";
+			}
 		}
 		catch (Exception exception)
 		{
@@ -263,11 +285,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 	private async Task CheckApplePassesAsync()
 	{
+		var files = _applePasses;
+
 		try
 		{
 			var held = 0;
 
-			foreach (var file in _applePasses)
+			foreach (var file in files)
 			{
 				await using var pass = await file.OpenReadAsync();
 
@@ -277,7 +301,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
 				}
 			}
 
-			AppleContainsResult = _applePasses.Length == 1 ? FormatBool(held == 1) : $"true for {held} of {_applePasses.Length}";
+			if (files != _applePasses)
+			{
+				return;
+			}
+
+			IsInAppleWallet = held == files.Length;
+			AppleContainsResult = files.Length == 1 ? FormatBool(held == 1) : $"true for {held} of {files.Length}";
 		}
 		catch (AppleWalletPassException exception)
 		{

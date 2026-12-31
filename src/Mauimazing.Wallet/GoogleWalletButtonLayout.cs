@@ -10,10 +10,8 @@ internal sealed record GoogleWalletButtonLayout(Size FullSize, Size CondensedSiz
 
 	public Size Measure(IView view, double widthConstraint, double heightConstraint)
 	{
-		var (_, size) = GetButton(
-			view,
-			Dimension.IsExplicitSet(view.Width) ? view.Width : Math.Min(widthConstraint, view.MaximumWidth),
-			Dimension.IsExplicitSet(view.Height) ? view.Height : Math.Min(heightConstraint, view.MaximumHeight));
+		var available = AddToWalletButtonSize.GetAvailableSize(view, widthConstraint, heightConstraint);
+		var (_, size) = GetButton(view, available.Width, available.Height);
 
 		return new Size(
 			Math.Max(size.Width, GetRequestedWidth(view)),

@@ -5,7 +5,7 @@ A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that adds passe
 ## What it shows
 
 - **Support for passes:** whether the device can add passes to Apple Wallet and to Google Wallet (`IAppleWalletPasses.IsSupported` and `IGoogleWalletPasses.IsSupported`). The value for Apple Wallet is `true` on an iPhone or iPad that can add passes, and the value for Google Wallet on an Android device with Google Play services.
-- **Add passes to Apple Wallet:** a button that picks one or more `.pkpass` files, whether Apple Wallet already holds them (`IAppleWalletPasses.ContainsPassAsync`), and a button that shows Apple's sheet. It calls `AddPassAsync` for one file and `AddPassesAsync` for several. The page also shows how the last call ended: completed, canceled or with the error of the plugin.
+- **Add passes to Apple Wallet:** a button that picks one or more `.pkpass` files, whether Apple Wallet already holds them (`IAppleWalletPasses.ContainsPassAsync`), and Apple's own button (`AddToWalletButton`), which shows Apple's sheet. It calls `AddPassAsync` for one file and `AddPassesAsync` for several. The button is visible on a device that can add passes, and it ignores taps until you have picked a file. When Apple Wallet already holds every picked pass, a note takes the place of the button. The app declares English, German, Spanish, French and Japanese in its `Info.plist`, so Apple draws the button in these languages. The page also shows how the last call ended: completed, canceled or with the error of the plugin.
 - **Add a pass to Google Wallet:** a field for a signed JWT, and Google's own button (`AddToWalletButton`), which shows Google's sheet for its passes (`IGoogleWalletPasses.AddPassAsync`). The button is visible where Google offers Google Wallet to this user, and it ignores taps while the field is empty. The page also shows the result of that check (`CanAddPassesAsync`), and how the last call ended: completed, canceled or with the error that Google reported.
 - **API:** the calls the app makes and what they return on this device: the injected `IAppleWalletPasses` and `IGoogleWalletPasses`, the static `AppleWalletPasses.Default` and `GoogleWalletPasses.Default`, and a check that both routes return the same instance.
 - **Device:** platform, OS version, model, idiom and whether it runs on a physical device or an emulator/simulator.
@@ -15,7 +15,7 @@ The interesting code is in three files:
 | File | What it does |
 | ---- | ------------ |
 | [`MauiProgram.cs`](Mauimazing.Wallet.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingWallet()` |
-| [`MainPage.xaml`](Mauimazing.Wallet.Sample/MainPage.xaml) | Places the `AddToWalletButton` and binds its command and its visibility |
+| [`MainPage.xaml`](Mauimazing.Wallet.Sample/MainPage.xaml) | Places an `AddToWalletButton` for each provider and binds its command and its visibility |
 | [`MainViewModel.cs`](Mauimazing.Wallet.Sample/MainViewModel.cs) | Gets `IAppleWalletPasses` and `IGoogleWalletPasses` injected, adds the picked `.pkpass` files, asks whether Google Wallet is offered, adds the passes of a JWT and handles the results |
 
 ## Requirements
