@@ -1,5 +1,6 @@
 using Microsoft.Maui.Handlers;
 using PassKit;
+using UIKit;
 
 namespace Mauimazing.Wallet;
 
@@ -33,6 +34,13 @@ internal sealed partial class AddToWalletButtonHandler : ViewHandler<AddToWallet
 		}
 
 		base.DisconnectHandler(platformView);
+	}
+
+	static partial void UpdateAccessibilityState(AddToWalletButtonHandler handler, AddToWalletButton button)
+	{
+		var traits = handler.PlatformView.AccessibilityTraits & ~UIAccessibilityTrait.NotEnabled;
+
+		handler.PlatformView.AccessibilityTraits = button.IsEnabled ? traits : traits | UIAccessibilityTrait.NotEnabled;
 	}
 
 	private sealed class TapListener

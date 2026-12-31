@@ -58,7 +58,8 @@ public class AddToWalletButton : View
 	/// </summary>
 	/// <remarks>
 	/// The command runs without a parameter. While its <see cref="ICommand.CanExecute(object)"/> method returns
-	/// <see langword="false"/>, the button is disabled and ignores taps. A disabled button looks the same.
+	/// <see langword="false"/>, the button is disabled and ignores taps. A disabled button looks the same,
+	/// and screen readers announce it as disabled.
 	/// </remarks>
 	public ICommand? Command
 	{
